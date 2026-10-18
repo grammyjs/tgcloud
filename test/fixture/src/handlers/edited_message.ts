@@ -1,5 +1,5 @@
 import { api, db } from 'sdk';
-import { defineHandler } from '@aiogram/tgcloud-grammy';
+import { defineHandler } from '@grammyjs/tgcloud';
 import { todos } from '../schema.js';
 
 // Raw sdk, no grammY; imports the schema to check it is not inlined.

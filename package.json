@@ -1,5 +1,5 @@
 {
-  "name": "@aiogram/tgcloud-grammy",
+  "name": "@grammyjs/tgcloud",
   "version": "0.1.0",
   "description": "TypeScript, npm packages and grammY for Telegram Serverless (tgcloud) bots",
   "keywords": [
@@ -66,10 +66,10 @@
   "author": "Alex Root Junior",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/aiogram/tgcloud-grammy.git"
+    "url": "git+https://github.com/grammyjs/tgcloud.git"
   },
-  "homepage": "https://github.com/aiogram/tgcloud-grammy#readme",
+  "homepage": "https://github.com/grammyjs/tgcloud#readme",
   "bugs": {
-    "url": "https://github.com/aiogram/tgcloud-grammy/issues"
+    "url": "https://github.com/grammyjs/tgcloud/issues"
   }
 }

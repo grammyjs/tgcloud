@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `npm create @aiogram/tgcloud-grammy <dir>`: a thin bootstrap, like @tgcloud/create-bot.
+// `npm create @grammyjs/tgcloud <dir>`: a thin bootstrap, like @tgcloud/create-bot.
 // It installs the tools, then delegates all scaffolding to `tgcloud-grammy init`
 // (which itself runs the official `tgcloud init` first). Node built-ins only:
 // it runs before anything is installed.
@@ -12,11 +12,11 @@ const args = process.argv.slice(2);
 const noGit = args.includes('--no-git');
 const tty = process.stdin.isTTY;
 const target = args.find((a) => !a.startsWith('-'));
-// Where to install @aiogram/tgcloud-grammy from; override to test an unpublished build (a .tgz path).
-const packageSpec = process.env.TGCLOUD_GRAMMY_PACKAGE || '@aiogram/tgcloud-grammy';
+// Where to install @grammyjs/tgcloud from; override to test an unpublished build (a .tgz path).
+const packageSpec = process.env.TGCLOUD_GRAMMY_PACKAGE || '@grammyjs/tgcloud';
 
 if (!target) {
-  console.error('Usage: npm create @aiogram/tgcloud-grammy <directory> [-- --no-git] [--github-actions]');
+  console.error('Usage: npm create @grammyjs/tgcloud <directory> [-- --no-git] [--github-actions]');
   process.exit(1);
 }
 
@@ -41,7 +41,7 @@ if (!fs.existsSync(path.join(dir, 'package.json'))) {
 const run = (cmd) => execSync(cmd, { cwd: dir, stdio: 'inherit' });
 
 try {
-  console.log('Installing @tgcloud/cli, @aiogram/tgcloud-grammy, typescript and grammy...');
+  console.log('Installing @tgcloud/cli, @grammyjs/tgcloud, typescript and grammy...');
   run(`npm install --save-dev @tgcloud/cli typescript ${JSON.stringify(packageSpec)}`);
   run('npm install grammy');
 } catch {

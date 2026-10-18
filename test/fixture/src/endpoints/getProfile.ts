@@ -1,5 +1,5 @@
 import { EndpointError } from 'sdk';
-import { defineEndpoint } from '@aiogram/tgcloud-grammy';
+import { defineEndpoint } from '@grammyjs/tgcloud';
 
 export default defineEndpoint<{ lang: string }, { hello: string }>(async (input, ctx) => {
   const user = ctx.initData.user;

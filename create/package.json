@@ -1,7 +1,7 @@
 {
-  "name": "@aiogram/create-tgcloud-grammy",
+  "name": "@grammyjs/create-tgcloud",
   "version": "0.1.0",
-  "description": "Scaffold a TypeScript + grammY Telegram Serverless (tgcloud) bot: npm create @aiogram/tgcloud-grammy <dir>",
+  "description": "Scaffold a TypeScript + grammY Telegram Serverless (tgcloud) bot: npm create @grammyjs/tgcloud <dir>",
   "keywords": [
     "telegram",
     "bot",
@@ -14,7 +14,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "create-tgcloud-grammy": "index.js"
+    "create-tgcloud": "index.js"
   },
   "files": [
     "index.js",
@@ -29,11 +29,11 @@
   "author": "Alex Root Junior",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/aiogram/tgcloud-grammy.git",
+    "url": "git+https://github.com/grammyjs/tgcloud.git",
     "directory": "create"
   },
-  "homepage": "https://github.com/aiogram/tgcloud-grammy#readme",
+  "homepage": "https://github.com/grammyjs/tgcloud#readme",
   "bugs": {
-    "url": "https://github.com/aiogram/tgcloud-grammy/issues"
+    "url": "https://github.com/grammyjs/tgcloud/issues"
   }
 }

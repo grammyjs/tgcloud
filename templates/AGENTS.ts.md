@@ -1,7 +1,7 @@
 ## This project is TypeScript + grammY: edit `src/`, never `tgcloud/`
 
 The bot is written in TypeScript under `src/` and compiled by
-[`@aiogram/tgcloud-grammy`](node_modules/@aiogram/tgcloud-grammy/README.md) into `tgcloud/`. Everything in
+[`@grammyjs/tgcloud`](node_modules/@grammyjs/tgcloud/README.md) into `tgcloud/`. Everything in
 `tgcloud/` is **generated** and gitignored: edits there are overwritten by the
 next build, and `npm run deploy` / `status` / `run` build it first. The
 rest of this file describes the platform and the generated `tgcloud/` layout;
@@ -12,7 +12,7 @@ apply to `src/` too.
 |---|---|---|
 | `src/lib/bot.ts` | `tgcloud/lib/bot.js` | The grammY bot: commands and handlers. Put shared code in `src/lib/`; files there are deployed when something imports them. |
 | `src/handlers/<type>.ts` | `tgcloud/handlers/<type>.js` | One line per update type the bot receives: `export default toHandler(bot, '<type>')`. To receive e.g. `callback_query`, run `npx tgcloud-grammy add handlers/callback_query`; without the file, those updates never arrive. |
-| `src/endpoints/<name>.ts` | `tgcloud/endpoints/<name>.js` | Mini App backend: `export default defineEndpoint(...)` from `@aiogram/tgcloud-grammy`. |
+| `src/endpoints/<name>.ts` | `tgcloud/endpoints/<name>.js` | Mini App backend: `export default defineEndpoint(...)` from `@grammyjs/tgcloud`. |
 | `src/schema.ts` | `tgcloud/schema.js` | Database tables. |
 | npm packages | `tgcloud/lib/vendor/` | Bundled at build time; only what you import. |
 

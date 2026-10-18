@@ -218,7 +218,7 @@ async function build(opts: { src: string; out: string; minify?: boolean }): Prom
         files.set(vendorFile(spec), spec);
       }
       // One pass for all packages, so code they share (grammY, used by both
-      // \`grammy\` and \`@aiogram/tgcloud-grammy/grammy\`) exists once: one copy, one instanceof.
+      // \`grammy\` and \`@grammyjs/tgcloud/grammy\`) exists once: one copy, one instanceof.
       // Each entry re-exports only the names your code imports, so the rest of
       // the package is tree-shaken away (an entry would otherwise keep every export).
       // Always minified: nobody reads it, and grammY shrinks by about 40%.

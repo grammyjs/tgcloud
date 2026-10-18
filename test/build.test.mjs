@@ -11,9 +11,9 @@ const fixture = path.join(repo, 'test/fixture');
 const cli = path.join(repo, 'dist/cli.js');
 
 // The fixture imports the package by name, as a real bot project would.
-fs.mkdirSync(path.join(fixture, 'node_modules/@aiogram'), { recursive: true });
-fs.rmSync(path.join(fixture, 'node_modules/@aiogram/tgcloud-grammy'), { force: true });
-fs.symlinkSync(repo, path.join(fixture, 'node_modules/@aiogram/tgcloud-grammy'), 'dir');
+fs.mkdirSync(path.join(fixture, 'node_modules/@grammyjs'), { recursive: true });
+fs.rmSync(path.join(fixture, 'node_modules/@grammyjs/tgcloud'), { force: true });
+fs.symlinkSync(repo, path.join(fixture, 'node_modules/@grammyjs/tgcloud'), 'dir');
 
 test('fixture type-checks against the sdk typings', () => {
   execFileSync(process.execPath, [path.join(repo, 'node_modules/typescript/bin/tsc'), '-p', fixture], { stdio: 'inherit' });
@@ -33,7 +33,7 @@ test('built bot runs without web globals and keeps schema.js standalone', () => 
   assert.doesNotMatch(edited, /table\(/);
   // npm packages live in lib/vendor/, once: never inlined into handlers or duplicated.
   const message = fs.readFileSync(path.join(out, 'handlers/message.js'), 'utf8');
-  assert.match(message, /from "\.\.\/lib\/vendor\/aiogram\/tgcloud-grammy\/grammy\.js"/);
+  assert.match(message, /from "\.\.\/lib\/vendor\/grammyjs\/tgcloud\/grammy\.js"/);
   // Your modules keep their files, found through imports (lib/format.ts only through lib/bot.ts);
   // lib/typecheck.ts is imported by nothing, so it isn't deployed.
   assert.match(message, /from "\.\.\/lib\/bot\.js"/);
@@ -82,8 +82,8 @@ test('init replaces untouched starter files and refuses to touch your code', () 
   write('tgcloud/handlers/message.js', starter);
   const hash = createHash('sha256').update(starter).digest('hex');
   write('.tgcloud/state.json', JSON.stringify({ init_templates: { 'tgcloud/handlers/message.js': `sha256:${hash}` } }));
-  fs.mkdirSync(path.join(dir, 'node_modules/@aiogram'), { recursive: true });
-  fs.symlinkSync(repo, path.join(dir, 'node_modules/@aiogram/tgcloud-grammy'), 'dir');
+  fs.mkdirSync(path.join(dir, 'node_modules/@grammyjs'), { recursive: true });
+  fs.symlinkSync(repo, path.join(dir, 'node_modules/@grammyjs/tgcloud'), 'dir');
   fs.symlinkSync(path.join(repo, 'node_modules/grammy'), path.join(dir, 'node_modules/grammy'), 'dir');
   const init = (...args) => spawnSync(process.execPath, [cli, 'init', ...args], { cwd: dir, encoding: 'utf8' });
 

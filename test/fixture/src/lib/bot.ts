@@ -1,5 +1,5 @@
 import { InputFile } from 'grammy';
-import { createBot } from '@aiogram/tgcloud-grammy/grammy';
+import { createBot } from '@grammyjs/tgcloud/grammy';
 import { echo } from './format.js';
 
 export const bot = createBot();

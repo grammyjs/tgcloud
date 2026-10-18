@@ -1,5 +1,5 @@
 {
-  // Preset for bot projects: `{ "extends": "@aiogram/tgcloud-grammy/tsconfig.json", "include": ["src"] }`.
+  // Preset for bot projects: `{ "extends": "@grammyjs/tgcloud/tsconfig.json", "include": ["src"] }`.
   // Type-checks only; `tgcloud-grammy build` does the compiling.
   "compilerOptions": {
     "target": "ES2025",
@@ -7,7 +7,7 @@
     "moduleResolution": "Bundler",
     // No DOM and no Node: the runtime is a bare V8 isolate.
     "lib": ["ES2025"],
-    "types": ["@aiogram/tgcloud-grammy/sdk"],
+    "types": ["@grammyjs/tgcloud/sdk"],
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,

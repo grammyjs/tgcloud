@@ -1,5 +1,5 @@
 // The bot. Each update type it handles needs a one-line file in src/handlers/.
-import { createBot } from '@aiogram/tgcloud-grammy/grammy';
+import { createBot } from '@grammyjs/tgcloud/grammy';
 
 export const bot = createBot();
 

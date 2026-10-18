@@ -1,4 +1,4 @@
-# @aiogram/tgcloud-grammy
+# @grammyjs/tgcloud
 
 Write [Telegram Serverless](https://core.telegram.org/bots/serverless) (tgcloud) bots in **TypeScript**, with **npm packages** and **[grammY](https://grammy.dev)**.
 
@@ -6,7 +6,7 @@ The platform runs plain-JS ES modules from a `tgcloud/` folder and lets them imp
 
 - **Typings for the platform's `sdk`**: `api` (every Bot API method typed), `db` (schema DSL and query builder with inferred row types), `fetch`, `InputFile`, `BotApiError`, `EndpointError`.
 - **`tgcloud-grammy build`**: compiles `src/**/*.ts` and bundles your npm dependencies into `tgcloud/`, ready for `npx tgcloud push`.
-- **`@aiogram/tgcloud-grammy/grammy`**: runs a grammY bot on the platform with no token and no HTTP, plus database-backed grammY sessions.
+- **`@grammyjs/tgcloud/grammy`**: runs a grammY bot on the platform with no token and no HTTP, plus database-backed grammY sessions.
 - **`defineHandler` / `defineEndpoint`**: typed entry points.
 
 ## Setup
@@ -14,10 +14,10 @@ The platform runs plain-JS ES modules from a `tgcloud/` folder and lets them imp
 New project:
 
 ```sh
-npm create @aiogram/tgcloud-grammy my_bot
+npm create @grammyjs/tgcloud my_bot
 ```
 
-This creates the official tgcloud project (`tgcloud init`), installs TypeScript, `@aiogram/tgcloud-grammy` and grammY, and adds:
+This creates the official tgcloud project (`tgcloud init`), installs TypeScript, `@grammyjs/tgcloud` and grammY, and adds:
 - a starter bot in `src/`
 - `tsconfig.json`
 - `build` / `typecheck` / `deploy` scripts
@@ -37,7 +37,7 @@ It needs the bot's CLI token as the `TGCLOUD_TOKEN` repository secret (`gh secre
 Existing tgcloud project:
 
 ```sh
-npm i -D typescript @aiogram/tgcloud-grammy && npm i grammy
+npm i -D typescript @grammyjs/tgcloud && npm i grammy
 npx tgcloud-grammy init                     # add --github-actions for the deploy workflow
 ```
 
@@ -83,7 +83,7 @@ The runtime is a bare V8 isolate (ES2025-level JavaScript), not Node.js and not 
 ```ts
 // src/handlers/message.ts
 import { api } from 'sdk';
-import { defineHandler } from '@aiogram/tgcloud-grammy';
+import { defineHandler } from '@grammyjs/tgcloud';
 
 export default defineHandler('message', async (message, ctx) => {
   // message: Message, ctx.update: the full Update
@@ -99,7 +99,7 @@ Write the bot as in the [grammY docs](https://grammy.dev/guide/); only its creat
 
 ```ts
 // src/lib/bot.ts
-import { createBot } from '@aiogram/tgcloud-grammy/grammy';
+import { createBot } from '@grammyjs/tgcloud/grammy';
 
 export const bot = createBot();
 bot.command('start', (ctx) => ctx.reply('Hi!'));
@@ -109,7 +109,7 @@ bot.callbackQuery('ping', (ctx) => ctx.answerCallbackQuery('pong'));
 
 ```ts
 // src/handlers/message.ts
-import { toHandler } from '@aiogram/tgcloud-grammy/grammy';
+import { toHandler } from '@grammyjs/tgcloud/grammy';
 import { bot } from '../lib/bot.js';
 
 export default toHandler(bot, 'message');   // src/handlers/callback_query.ts: toHandler(bot, 'callback_query')
@@ -136,7 +136,7 @@ export const sessions = table('sessions', { key: text().primaryKey(), value: jso
 
 ```ts
 import { session, type Context, type SessionFlavor } from 'grammy';
-import { createBot, dbStorage } from '@aiogram/tgcloud-grammy/grammy';
+import { createBot, dbStorage } from '@grammyjs/tgcloud/grammy';
 import { sessions } from '../schema.js';
 
 const bot = createBot<Context & SessionFlavor<{ count: number }>>();
@@ -178,7 +178,7 @@ const open: Todo[] = await db.select().from(todos).where(and(eq(todos.userId, 1)
 ```ts
 // src/endpoints/getProfile.ts
 import { EndpointError } from 'sdk';
-import { defineEndpoint } from '@aiogram/tgcloud-grammy';
+import { defineEndpoint } from '@grammyjs/tgcloud';
 
 export default defineEndpoint<{ lang: string }, { hello: string }>(async (input, ctx) => {
   const user = ctx.initData.user; // verified by the platform

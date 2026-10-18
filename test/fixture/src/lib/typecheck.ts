@@ -2,8 +2,8 @@
 import { api, db, fetch, InputFile, BotApiError } from 'sdk';
 import { eq, and, desc, count, type InferSelect, type InferInsert } from 'sdk/db';
 import { session, type Context, type SessionFlavor } from 'grammy';
-import { defineHandler } from '@aiogram/tgcloud-grammy';
-import { createBot, dbStorage } from '@aiogram/tgcloud-grammy/grammy';
+import { defineHandler } from '@grammyjs/tgcloud';
+import { createBot, dbStorage } from '@grammyjs/tgcloud/grammy';
 import { todos, sessions } from '../schema.js';
 
 type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;

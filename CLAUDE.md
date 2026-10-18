@@ -23,7 +23,7 @@ Verified on a real bot with `tgcloud run`: a grammY bundle built by this package
 
 ## Layout
 
-- `types/sdk.d.ts`: hand-written ambient typings for the platform's `sdk` modules (exported as `@aiogram/tgcloud-grammy/sdk`). Declare only what the platform documents or what was probed on it.
+- `types/sdk.d.ts`: hand-written ambient typings for the platform's `sdk` modules (exported as `@grammyjs/tgcloud/sdk`). Declare only what the platform documents or what was probed on it.
 - `src/index.ts`: `defineHandler`, `defineEndpoint` and context types.
 - `src/grammy.ts`: grammY adapter (`createBot`, `toHandler`, `dbStorage`).
   - An API transformer sends every call through `sdk.api`.
@@ -37,8 +37,8 @@ Verified on a real bot with `tgcloud run`: a grammY bundle built by this package
   - A manifest stops it deleting modules it didn't write.
 - `src/init.ts`: `tgcloud-grammy init`. Runs `tgcloud init` if needed, then copies `templates/` (never overwriting). It deletes a `tgcloud/` module only if its sha256 matches `init_templates` in `.tgcloud/state.json`, and refuses if any other code is there. It also gitignores `/tgcloud/` and makes `deploy`, `status` and `run` build first. It adds the `templates/AGENTS.ts.md` section to `AGENTS.md` and builds. `--github-actions` also copies `templates/github-deploy.yml` to `.github/workflows/deploy.yml`, which runs `npm ci`, `tgcloud fetch`, `npm run deploy` and `tgcloud migrate --safe` with the `TGCLOUD_TOKEN` secret.
 - `tgcloud-grammy add <dir>/<name>...` (`add` in `src/init.ts`): `tgcloud add` for `src/`. It takes the same targets (`handlers/<update_type>`, `endpoints/<name>`, `lib/<path>`; a leading `src/`/`tgcloud/` or an extension is accepted) and writes TypeScript starters. A handler is a `toHandler` line when `src/lib/bot.ts` exists, otherwise a `defineHandler` stub. It checks every target before writing and never overwrites. Update types come from the platform's `.tgcloud/capabilities.json` (`allowed_names` of `handlers`), else grammY's `API_CONSTANTS.ALL_UPDATE_TYPES` (loaded from `grammy/web`, which skips the Node build's punycode warning).
-- `create/`: the separate `@aiogram/create-tgcloud-grammy` package behind `npm create @aiogram/tgcloud-grammy <dir>`. Node built-ins only. It asks about the GitHub Actions workflow (or takes `--github-actions`), installs the tools, runs `tgcloud-grammy init`, makes a git commit and offers a login. Set `TGCLOUD_GRAMMY_PACKAGE=/path/to/aiogram-tgcloud-grammy-x.y.z.tgz` to test it against an unpublished build.
-- `tsconfig.bot.json`: tsconfig preset for bot projects (exported as `@aiogram/tgcloud-grammy/tsconfig.json`).
+- `create/`: the separate `@grammyjs/create-tgcloud` package behind `npm create @grammyjs/tgcloud <dir>`. Node built-ins only. It asks about the GitHub Actions workflow (or takes `--github-actions`), installs the tools, runs `tgcloud-grammy init`, makes a git commit and offers a login. Set `TGCLOUD_GRAMMY_PACKAGE=/path/to/grammyjs-tgcloud-x.y.z.tgz` to test it against an unpublished build.
+- `tsconfig.bot.json`: tsconfig preset for bot projects (exported as `@grammyjs/tgcloud/tsconfig.json`).
 
 ## Commands
 
@@ -49,4 +49,4 @@ Verified on a real bot with `tgcloud run`: a grammY bundle built by this package
   - build the fixture with the CLI and run it through `test/run-bundle.mjs` against `test/mock-sdk`, with web globals deleted;
   - `init` on a fake `tgcloud init` project: starter files are replaced, hand-written modules are refused.
 - Single test: `node --test --test-name-pattern "type-checks" test/build.test.mjs` (after `npm run build`)
-- Release: push a `vX.Y.Z` tag. `.github/workflows/publish.yml` sets both `package.json` versions from the tag (not committed back), runs the tests, and publishes `@aiogram/tgcloud-grammy` and then `create/`. It authenticates with npm trusted publishing (OIDC, no token, provenance automatic), which is configured per package on npmjs.com for aiogram/tgcloud-grammy and `publish.yml`. A version that's already published is skipped, so a failed run can be re-run.
+- Release: push a `vX.Y.Z` tag. `.github/workflows/publish.yml` sets both `package.json` versions from the tag (not committed back), runs the tests, and publishes `@grammyjs/tgcloud` and then `create/`. It authenticates with npm trusted publishing (OIDC, no token, provenance automatic), which is configured per package on npmjs.com for grammyjs/tgcloud and `publish.yml`. A version that's already published is skipped, so a failed run can be re-run.

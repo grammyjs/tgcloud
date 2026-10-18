@@ -28,10 +28,10 @@ function moduleFiles(): string[] {
  * the bot on every push to main.
  */
 export function init(opts: { githubActions?: boolean } = {}): string[] {
-  if (!fs.existsSync('package.json')) throw new InitError('No package.json here. Run `npm init -y` first, or use `npm create @aiogram/tgcloud-grammy <dir>`.');
+  if (!fs.existsSync('package.json')) throw new InitError('No package.json here. Run `npm init -y` first, or use `npm create @grammyjs/tgcloud <dir>`.');
   if (!fs.existsSync('tgcloud.jsonc') && !fs.existsSync('tgcloud.json')) {
     if (!fs.existsSync('node_modules/.bin/tgcloud')) {
-      throw new InitError('Install the tools first: npm i -D @tgcloud/cli typescript @aiogram/tgcloud-grammy && npm i grammy');
+      throw new InitError('Install the tools first: npm i -D @tgcloud/cli typescript @grammyjs/tgcloud && npm i grammy');
     }
     execSync('npx tgcloud init --no-git', { stdio: 'inherit', env: { ...process.env, TGCLOUD_INIT_QUIET_NEXT: '1' } });
   }
@@ -174,11 +174,11 @@ export async function add(targets: string[], srcDir = 'src'): Promise<string[]> 
   const starter = (dir: string, name: string) => {
     if (dir === 'handlers') {
       return bot
-        ? `import { toHandler } from '@aiogram/tgcloud-grammy/grammy';\nimport { bot } from '../lib/bot.js';\n\nexport default toHandler(bot, '${name}');\n`
-        : `import { defineHandler } from '@aiogram/tgcloud-grammy';\n\nexport default defineHandler('${name}', async (payload, ctx) => {\n  // payload is update.${name}; ctx.update is the whole update.\n});\n`;
+        ? `import { toHandler } from '@grammyjs/tgcloud/grammy';\nimport { bot } from '../lib/bot.js';\n\nexport default toHandler(bot, '${name}');\n`
+        : `import { defineHandler } from '@grammyjs/tgcloud';\n\nexport default defineHandler('${name}', async (payload, ctx) => {\n  // payload is update.${name}; ctx.update is the whole update.\n});\n`;
     }
     if (dir === 'endpoints') {
-      return `import { defineEndpoint } from '@aiogram/tgcloud-grammy';\n\n` +
+      return `import { defineEndpoint } from '@grammyjs/tgcloud';\n\n` +
         `// POST /api/${name} from the Mini App. ctx.initData is verified by the platform;\n` +
         `// input comes from the client, so validate it. Refuse with \`throw new EndpointError(...)\` from 'sdk'.\n` +
         `export default defineEndpoint(async (input, ctx) => {\n  return {};\n});\n`;

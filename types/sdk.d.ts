@@ -1,6 +1,6 @@
 // Type declarations for the virtual `sdk` modules that exist only inside the
 // Telegram Serverless (tgcloud) runtime. Enable them in a bot project with
-// `"types": ["@aiogram/tgcloud-grammy/sdk"]` (or extend `@aiogram/tgcloud-grammy/tsconfig.json`).
+// `"types": ["@grammyjs/tgcloud/sdk"]` (or extend `@grammyjs/tgcloud/tsconfig.json`).
 //
 // Globals: the runtime is a bare V8 isolate. Besides the ECMAScript built-ins
 // (ES2025 level) it has only `console`, `TextEncoder`, `TextDecoder`, `crypto`

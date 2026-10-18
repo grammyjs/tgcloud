@@ -1,1 +1,1 @@
-{ "extends": "@aiogram/tgcloud-grammy/tsconfig.json", "include": ["src"] }
+{ "extends": "@grammyjs/tgcloud/tsconfig.json", "include": ["src"] }

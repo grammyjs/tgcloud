@@ -84,7 +84,7 @@ export function createBot<C extends Context = Context>(config?: BotConfig<C>): B
  *
  * ```ts
  * // src/handlers/message.ts
- * import { toHandler } from '@aiogram/tgcloud-grammy/grammy';
+ * import { toHandler } from '@grammyjs/tgcloud/grammy';
  * import { bot } from '../lib/bot.js';
  * export default toHandler(bot, 'message');
  * ```

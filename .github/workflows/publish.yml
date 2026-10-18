@@ -1,4 +1,4 @@
-# Publishes @aiogram/tgcloud-grammy and @aiogram/create-tgcloud-grammy to npm
+# Publishes @grammyjs/tgcloud and @grammyjs/create-tgcloud to npm
 # when a vX.Y.Z tag is pushed:  git tag v0.2.0 && git push origin v0.2.0
 #
 # The version comes from the tag; package.json versions in the repo are not
@@ -6,7 +6,7 @@
 #
 # Authentication is npm trusted publishing (OIDC), no token: each package's
 # npmjs.com settings → Trusted publishing must name GitHub Actions,
-# aiogram / tgcloud-grammy / publish.yml, with `npm publish` allowed.
+# grammyjs / tgcloud / publish.yml, with `npm publish` allowed.
 # Provenance is added automatically.
 name: Publish
 
