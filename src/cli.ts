@@ -4,25 +4,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { builtinModules } from 'node:module';
 import { parseArgs } from 'node:util';
-import { add, ENDPOINT_NAME, init, InitError } from './init.js';
+import { add, init, InitError, MODULE_DIRS, nameError } from './init.js';
 
 const USAGE = `Usage:
   tgcloud-grammy init [--github-actions]                  set up TypeScript + grammY in this folder
                                                           (--github-actions: deploy on every push to main)
   tgcloud-grammy add <dir>/<name>... [--src src]         \`tgcloud add\` for src/: writes the TypeScript starter of
-                                                          handlers/<update_type>, endpoints/<name> or lib/<path>
+                                                          handlers/<update_type>, endpoints/<name>, tasks/<name> or lib/<path>
   tgcloud-grammy build [--src src] [--out tgcloud] [--minify]
                                                           (--minify: your code too; npm packages always are)
 
 Compiles a TypeScript bot into the plain-JS modules the tgcloud CLI deploys:
   src/handlers/<update_type>.ts  -> tgcloud/handlers/<update_type>.js
+  src/tasks/<name>.ts            -> tgcloud/tasks/<name>.js
   src/endpoints/<name>.ts        -> tgcloud/endpoints/<name>.js
   src/lib/**/*.ts                -> tgcloud/lib/**/*.js (the files your modules import)
   src/schema.ts                  -> tgcloud/schema.js
   npm packages                   -> tgcloud/lib/vendor/<package>.js
 Then deploy with \`npx tgcloud push\`.`;
 
-const CODE_DIRS = ['handlers', 'endpoints', 'lib'];
 const MANIFEST = '.tgcloud-grammy.json';
 // `import "__tgcloud_grammy__:lib/bot.js"`: an import of that output file, made
 // relative to each importer once every output's location is known.
@@ -81,7 +81,7 @@ function findSchema(srcDir: string): string | undefined {
 function outputPath(srcDir: string, file: string): string | undefined {
   const rel = path.relative(srcDir, file).split(path.sep).join('/');
   if (!SOURCE_EXT.test(rel) || rel.endsWith('.d.ts')) return;
-  if (/^(handlers|endpoints)\/[^/]+$|^lib\/|^schema\.[^/]+$/.test(rel)) return rel.replace(SOURCE_EXT, '.js');
+  if (/^(handlers|endpoints|tasks)\/[^/]+$|^lib\/|^schema\.[^/]+$/.test(rel)) return rel.replace(SOURCE_EXT, '.js');
 }
 
 // Module names on the platform: keep to letters, digits, `_`, `-` and `/`.
@@ -101,7 +101,7 @@ function existingOutputs(outDir: string): string[] {
       else if (e.name.endsWith('.js')) out.push(child);
     }
   };
-  CODE_DIRS.forEach(walk);
+  MODULE_DIRS.forEach(walk);
   if (fs.existsSync(path.join(outDir, 'schema.js'))) out.push('schema.js');
   return out;
 }
@@ -112,7 +112,8 @@ async function build(opts: { src: string; out: string; minify?: boolean }): Prom
 
   const handlers = listSources(path.join(srcDir, 'handlers'));
   const endpoints = listSources(path.join(srcDir, 'endpoints'));
-  const entries = [...handlers, ...endpoints];
+  const tasks = listSources(path.join(srcDir, 'tasks'));
+  const entries = [...handlers, ...endpoints, ...tasks];
   // The platform routes by file name, so handlers/message.ts with toHandler(bot, 'callback_query')
   // would get messages typed as callback queries. ponytail: a source regex, misses aliased imports.
   for (const file of handlers) {
@@ -123,15 +124,14 @@ async function build(opts: { src: string; out: string; minify?: boolean }): Prom
       }
     }
   }
-  for (const file of endpoints) {
+  for (const file of [...endpoints, ...tasks]) {
     const name = path.basename(file).replace(SOURCE_EXT, '');
-    if (!ENDPOINT_NAME.test(name)) {
-      throw new BuildError(`Endpoint name "${name}" is invalid: use letters, digits and _, not starting with a digit.`);
-    }
+    const error = nameError(path.basename(path.dirname(file)), name);
+    if (error) throw new BuildError(error);
   }
   const schema = findSchema(srcDir);
   if (!entries.length && !schema) {
-    throw new BuildError(`Nothing to build: no ${opts.src}/handlers/*.ts, ${opts.src}/endpoints/*.ts or ${opts.src}/schema.ts.`);
+    throw new BuildError(`Nothing to build: no ${opts.src}/handlers/*.ts, ${opts.src}/endpoints/*.ts, ${opts.src}/tasks/*.ts or ${opts.src}/schema.ts.`);
   }
 
   const common: esbuild.BuildOptions = {
@@ -185,7 +185,7 @@ async function build(opts: { src: string; out: string; minify?: boolean }): Prom
           vendor.set(args.path, r.path);
           return { path: PLACEHOLDER + vendorFile(args.path), external: true };
         }
-        // ponytail: other files (outside src/{handlers,endpoints,lib}) are copied into each
+        // ponytail: other files (outside src/{handlers,endpoints,tasks,lib}) are copied into each
         // importer, so one imported by two modules exists twice; move it into src/lib/ if that matters.
       });
     },

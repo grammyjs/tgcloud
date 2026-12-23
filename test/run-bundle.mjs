@@ -41,4 +41,7 @@ assert.equal(calls[6][1].text, 'echo: bare');
 
 assert.deepEqual(await getProfile({ lang: 'en' }, { initData: { user: { id: 1, first_name: 'Ann' } } }), { hello: 'Ann/en' });
 await assert.rejects(getProfile({ lang: 'en' }, { initData: {} }), (e) => e.parameters.code === 'NO_USER');
+const reminder = await load('tasks/sendReminder');
+await reminder({ chatId: 5 }, { task: { name: 'sendReminder', enqueued_at: 1, run_at: 2 } });
+assert.deepEqual(calls.at(-1), ['sendMessage', { chat_id: 5, text: 'echo: sendReminder' }]);
 console.log('OK');

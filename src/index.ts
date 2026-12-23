@@ -77,3 +77,24 @@ export function defineEndpoint<Input extends object = Record<string, unknown>, O
 ): Endpoint<Input, Output> {
   return fn;
 }
+
+/** Task metadata supplied by Telegram. All times are Unix seconds. */
+export interface TaskContext {
+  task: {
+    name: string;
+    enqueued_at: number;
+    run_at: number;
+    /** Present only for scheduled runs. The time is the nominal tick. */
+    schedule?: { name: string; time: number };
+  };
+}
+
+export type Task<Input> = (input: Input, ctx: TaskContext) => void | Promise<void>;
+
+/**
+ * Default export of src/tasks/<name>.ts. Input comes from tasks.enqueue
+ * or a schedule. Pass any required user or chat ID in the payload.
+ */
+export function defineTask<Input extends object = Record<string, unknown>>(fn: Task<Input>): Task<Input> {
+  return fn;
+}
