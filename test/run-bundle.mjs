@@ -11,7 +11,7 @@ for (const g of ['fetch', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInt
   'URL', 'URLSearchParams', 'atob', 'btoa', 'AbortController', 'AbortSignal', 'Blob', 'FormData', 'Headers', 'Request',
   'Response', 'ReadableStream', 'Buffer', 'navigator']) delete globalThis[g];
 
-const { calls } = await import(pathToFileURL(path.join(root, 'node_modules/sdk/index.js')).href);
+const { calls, EndpointError } = await import(pathToFileURL(path.join(root, 'node_modules/sdk/index.js')).href);
 const message = await load('handlers/message');
 const callback = await load('handlers/callback_query');
 const edited = await load('handlers/edited_message');
@@ -41,4 +41,40 @@ assert.equal(calls[6][1].text, 'echo: bare');
 
 assert.deepEqual(await getProfile({ lang: 'en' }, { initData: { user: { id: 1, first_name: 'Ann' } } }), { hello: 'Ann/en' });
 await assert.rejects(getProfile({ lang: 'en' }, { initData: {} }), (e) => e.parameters.code === 'NO_USER');
+
+// Exercise the bundled implementation, including the platform's EndpointError.
+const { defineEndpoint } = await import(pathToFileURL(path.join(root, 'tgcloud/lib/vendor/grammyjs/tgcloud.js')).href);
+const ctx = { initData: {} };
+const issues = [{ message: 'private' }];
+const schema = (validate) => ({ '~standard': { version: 1, vendor: 'test', validate } });
+const inputSchema = schema(({ id }) => id ? { value: Number(id) } : { issues });
+const outputSchema = schema(async (n) => n > 0 ? { value: String(n) } : { issues });
+let runs = 0;
+const handler = async (id) => { runs++; return id + 1; };
+assert.equal(defineEndpoint(handler), handler);
+assert.equal(defineEndpoint({}, handler), handler);
+const validated = defineEndpoint({ inputSchema, outputSchema }, handler);
+await assert.rejects(validated({}, ctx), (e) => e instanceof EndpointError && e.description === 'Invalid input');
+assert.equal(runs, 0);
+assert.equal(await validated({ id: '3' }, ctx), '4');
+await assert.rejects(validated({ id: '-2' }, ctx), (e) => !(e instanceof EndpointError) && e.message === 'Invalid endpoint output');
+
+const custom = new EndpointError('Bad request');
+const inputOnly = defineEndpoint({
+  inputSchema,
+  async onInputSchemaError(errors, context) {
+    assert.equal(errors, issues);
+    assert.equal(context, ctx);
+    throw custom;
+  },
+}, handler);
+await assert.rejects(inputOnly({}, ctx), (e) => e === custom);
+assert.equal(await inputOnly({ id: '1' }, ctx), 2);
+let reported;
+const outputOnly = defineEndpoint({
+  outputSchema,
+  onOutputSchemaError(errors, context) { reported = [errors, context]; },
+}, ({ n }) => n);
+await assert.rejects(outputOnly({ n: -1 }, ctx), /Invalid endpoint output/);
+assert.deepEqual(reported, [issues, ctx]);
 console.log('OK');

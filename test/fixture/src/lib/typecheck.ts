@@ -1,8 +1,9 @@
 // Type-level checks for the sdk typings; never built or run.
+import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { api, db, fetch, InputFile, BotApiError } from 'sdk';
 import { eq, and, desc, count, type InferSelect, type InferInsert } from 'sdk/db';
 import { session, type Context, type SessionFlavor } from 'grammy';
-import { defineHandler } from '@grammyjs/tgcloud';
+import { defineEndpoint, defineHandler } from '@grammyjs/tgcloud';
 import { createBot, dbStorage } from '@grammyjs/tgcloud/grammy';
 import { todos, sessions } from '../schema.js';
 
@@ -57,3 +58,17 @@ export async function check() {
   // @ts-expect-error the runtime has no URL global
   new URL('https://example.com');
 }
+
+
+declare const inputSchema: StandardSchemaV1<{ id: string }, number>;
+declare const outputSchema: StandardSchemaV1<number, { id: string }>;
+const parsed = defineEndpoint({ inputSchema, outputSchema }, async (id) => {
+  assertType<Equals<typeof id, number>>();
+  return id;
+});
+assertType<Equals<Parameters<typeof parsed>[0], { id: string }>>();
+assertType<Equals<Awaited<ReturnType<typeof parsed>>, { id: string }>>();
+const inputOnly = defineEndpoint({ inputSchema }, (id) => id.toFixed());
+assertType<Equals<Awaited<ReturnType<typeof inputOnly>>, string>>();
+// @ts-expect-error the handler must return the input type of the output schema
+defineEndpoint({ outputSchema }, async () => 'wrong');

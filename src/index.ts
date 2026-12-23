@@ -1,3 +1,5 @@
+import type { StandardSchemaV1 } from '@standard-schema/spec';
+import { EndpointError } from 'sdk';
 import type { Update, User, Chat } from '@grammyjs/types';
 
 /** Update types a `handlers/<type>.ts` file can handle, e.g. `'message'`, `'callback_query'`. */
@@ -62,18 +64,62 @@ export interface EndpointContext {
 
 export type Endpoint<Input, Output> = (input: Input, ctx: EndpointContext) => Output | Promise<Output>;
 
+type Schema = StandardSchemaV1 | undefined;
+type Before<S extends Schema, Fallback> = S extends StandardSchemaV1 ? StandardSchemaV1.InferInput<S> : Fallback;
+type After<S extends Schema, Fallback> = S extends StandardSchemaV1 ? StandardSchemaV1.InferOutput<S> : Fallback;
+type SchemaErrorHandler = (issues: readonly StandardSchemaV1.Issue[], ctx: EndpointContext) => void | Promise<void>;
+
+export interface EndpointOptions<I extends Schema = Schema, O extends Schema = Schema> {
+  inputSchema?: I;
+  outputSchema?: O;
+  /** Throw to replace the default EndpointError. Returning still rejects the request. */
+  onInputSchemaError?: SchemaErrorHandler;
+  /** Throw to customize the internal error. Avoid exposing response data to the client. */
+  onOutputSchemaError?: SchemaErrorHandler;
+}
+
 /**
  * Declares a Mini App endpoint. Use it as the default export of
  * `src/endpoints/<name>.ts`; the Mini App calls it as `POST /api/<name>`.
  * Names: letters, digits and `_`, not starting with a digit.
  *
- * `Input` is only a type: the body comes from the client, so validate it
- * before trusting it. The return value is sent back as JSON: return plain
+ * Pass Standard Schema validators before the handler to check input and output.
+ * Without a schema, `Input` is only a type. The return value is sent back as JSON: return plain
  * data. A `Date` arrives as `{}`, so send `date.getTime()` instead. Refuse a call
  * with `throw new EndpointError(description, parameters)` from `sdk`.
  */
 export function defineEndpoint<Input extends object = Record<string, unknown>, Output = unknown>(
   fn: Endpoint<Input, Output>,
-): Endpoint<Input, Output> {
-  return fn;
+): Endpoint<Input, Output>;
+export function defineEndpoint<I extends Schema = undefined, O extends Schema = undefined, Result = unknown>(
+  options: EndpointOptions<I, O>,
+  fn: Endpoint<After<I, Record<string, unknown>>, Before<O, Result>>,
+): Endpoint<Before<I, Record<string, unknown>>, After<O, Result>>;
+export function defineEndpoint(
+  ...args: [Endpoint<never, unknown>] | [EndpointOptions, Endpoint<unknown, unknown>]
+): Endpoint<never, unknown> {
+  if (args.length === 1) return args[0];
+  const [options, handler] = args;
+  const { inputSchema, outputSchema, onInputSchemaError, onOutputSchemaError } = options;
+  if (!inputSchema && !outputSchema) return handler;
+
+  return async (input: unknown, ctx) => {
+    if (inputSchema) {
+      const result = await inputSchema['~standard'].validate(input);
+      if (result.issues) {
+        await onInputSchemaError?.(result.issues, ctx);
+        throw new EndpointError('Invalid input');
+      }
+      input = result.value;
+    }
+
+    const output = await handler(input, ctx);
+    if (!outputSchema) return output;
+    const result = await outputSchema['~standard'].validate(output);
+    if (result.issues) {
+      await onOutputSchemaError?.(result.issues, ctx);
+      throw new Error('Invalid endpoint output');
+    }
+    return result.value;
+  };
 }

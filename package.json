@@ -45,6 +45,7 @@
   },
   "dependencies": {
     "@grammyjs/types": "^5.0.0",
+    "@standard-schema/spec": "^1.1.0",
     "esbuild": "^0.28.2"
   },
   "peerDependencies": {
