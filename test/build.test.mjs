@@ -101,11 +101,14 @@ test('init replaces untouched starter files and refuses to touch your code', () 
 
   // `add` takes `tgcloud add` targets, writes TypeScript starters, keeps existing files and rejects typos.
   const add = (...args) => spawnSync(process.execPath, [cli, 'add', ...args], { cwd: dir, encoding: 'utf8' });
-  const added = add('handlers/callback_query', 'handlers/message', 'endpoints/getUser', 'lib/util/math');
+  const added = add('handlers/callback_query', 'handlers/message', 'endpoints/getUser', 'tasks/sendDigest', 'lib/util/math');
   assert.equal(added.status, 0, added.stderr);
   assert.match(fs.readFileSync(path.join(dir, 'src/handlers/callback_query.ts'), 'utf8'), /toHandler\(bot, 'callback_query'\)/);
   assert.match(fs.readFileSync(path.join(dir, 'src/endpoints/getUser.ts'), 'utf8'), /defineEndpoint/);
   assert.ok(fs.existsSync(path.join(dir, 'src/lib/util/math.ts')));
+  assert.match(fs.readFileSync(path.join(dir, 'src/tasks/sendDigest.ts'), 'utf8'), /defineTask/);
+  assert.match(add('tasks/1bad').stderr, /Task name "1bad" is invalid/);
+  assert.match(add('tasks/group/job').stderr, /tasks\/ is flat/);
   assert.match(added.stdout, /message\.ts exists, kept/);
   const typo = add('handlers/inline_query', 'handlers/callback_querry');
   assert.equal(typo.status, 1);
@@ -120,4 +123,29 @@ test('init replaces untouched starter files and refuses to touch your code', () 
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /tgcloud\/lib\/mine\.js/);
   assert.ok(fs.existsSync(path.join(dir, 'tgcloud/lib/mine.js')));
+});
+
+test('builds a task-only project with custom paths and preserves hand-written tasks', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tgcloud-grammy-tasks-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const run = (...args) => spawnSync(process.execPath, [cli, ...args], { cwd: dir, encoding: 'utf8' });
+  const build = () => run('build', '--src', 'server', '--out', 'out');
+  const src = path.join(dir, 'server/tasks');
+  const out = path.join(dir, 'out/tasks');
+  fs.mkdirSync(src, { recursive: true });
+  fs.writeFileSync(path.join(src, 'sendReminder.ts'), "import { tasks } from 'sdk/tasks'; export default () => tasks.enqueue('next');");
+  const first = build();
+  assert.equal(first.status, 0, first.stderr);
+  assert.match(fs.readFileSync(path.join(out, 'sendReminder.js'), 'utf8'), /from "sdk\/tasks"/);
+  fs.renameSync(path.join(src, 'sendReminder.ts'), path.join(src, 'renamed.ts'));
+  assert.equal(build().status, 0);
+  assert.ok(!fs.existsSync(path.join(out, 'sendReminder.js')));
+  assert.ok(fs.existsSync(path.join(out, 'renamed.js')));
+
+  fs.writeFileSync(path.join(src, '1bad.ts'), 'export default () => {}');
+  assert.match(build().stderr, /Task name "1bad" is invalid/);
+  fs.unlinkSync(path.join(src, '1bad.ts'));
+  fs.writeFileSync(path.join(out, 'manual.js'), 'export default () => {}');
+  assert.match(build().stderr, /tasks\/manual.js/);
+  assert.ok(fs.existsSync(path.join(out, 'manual.js')));
 });

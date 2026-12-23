@@ -1,5 +1,6 @@
 // Type-level checks for the sdk typings; never built or run.
-import { api, db, fetch, InputFile, BotApiError } from 'sdk';
+import { api, db, fetch, InputFile, BotApiError, tasks } from 'sdk';
+import { tasks as queue, TaskError } from 'sdk/tasks';
 import { eq, and, desc, count, type InferSelect, type InferInsert } from 'sdk/db';
 import { session, type Context, type SessionFlavor } from 'grammy';
 import { defineHandler } from '@grammyjs/tgcloud';
@@ -17,6 +18,15 @@ assertType<Equals<InferInsert<typeof todos>, {
 }>>();
 
 export async function check() {
+  const queued = tasks.enqueue('sendReminder', { chatId: 1 }, { delay: 30 });
+  assertType<Equals<typeof queued, Promise<void>>>();
+  await queue.enqueue('sendDigest', {}, { at: new Date() });
+  await tasks.enqueue('sendDigest').catch((err: unknown) => {
+    if (err instanceof TaskError) err.type.toUpperCase();
+  });
+  // @ts-expect-error delay and at are mutually exclusive
+  await tasks.enqueue('sendDigest', {}, { delay: 1, at: 2 });
+
   const rows = await db.select().from(todos).where(and(eq(todos.userId, 1), eq(todos.done, false))).orderBy(desc(todos.id)).limit(5);
   rows[0]?.text.toUpperCase();
   const one = await db.select({ id: todos.id, n: count() }).from(todos).get();

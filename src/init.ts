@@ -69,7 +69,7 @@ export function init(opts: { githubActions?: boolean } = {}): string[] {
   };
   copy('tsconfig.json');
   // The starter bot only if there's no source yet: never mix it into existing code.
-  if (!fs.existsSync('src/handlers') && !fs.existsSync('src/endpoints')) {
+  if (!fs.existsSync('src/handlers') && !fs.existsSync('src/endpoints') && !fs.existsSync('src/tasks')) {
     copy('src/lib/bot.ts');
     copy('src/handlers/message.ts');
   }
@@ -121,9 +121,15 @@ export function init(opts: { githubActions?: boolean } = {}): string[] {
   return done;
 }
 
-// Endpoint names become `POST /api/<name>`.
-export const ENDPOINT_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const MODULE_DIRS = ['handlers', 'endpoints', 'lib'];
+// Tasks and endpoints use the same identifier rules for both add and build.
+export function nameError(dir: string, name: string): string | undefined {
+  if ((dir === 'endpoints' || dir === 'tasks') && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
+    const kind = dir === 'tasks' ? 'Task' : 'Endpoint';
+    return `${kind} name "${name}" is invalid: use letters, digits and _, not starting with a digit.`;
+  }
+}
+
+export const MODULE_DIRS = ['handlers', 'endpoints', 'tasks', 'lib'];
 const SEGMENT = /^[A-Za-z0-9_-]+$/; // what `tgcloud add` allows per path segment
 
 /** Update types the platform accepts: its cached descriptor, else grammY's list. */
@@ -142,12 +148,12 @@ async function updateTypes(): Promise<readonly string[] | undefined> {
 
 /**
  * `tgcloud add` for `src/`: takes the same targets (`handlers/<update_type>`,
- * `endpoints/<name>`, `lib/<path>`) and writes the TypeScript starter instead.
+ * `endpoints/<name>`, `tasks/<name>`, `lib/<path>`) and writes the TypeScript starter instead.
  * A handler passes updates to the grammY bot when `src/lib/bot.ts` exists, and
  * is a `defineHandler` stub otherwise. Existing files are kept.
  */
 export async function add(targets: string[], srcDir = 'src'): Promise<string[]> {
-  if (!targets.length) throw new InitError('Name the module: tgcloud-grammy add handlers/<update_type> | endpoints/<name> | lib/<name>');
+  if (!targets.length) throw new InitError('Name the module: tgcloud-grammy add handlers/<update_type> | endpoints/<name> | tasks/<name> | lib/<name>');
   const types = await updateTypes();
   const bot = fs.existsSync(path.join(srcDir, 'lib/bot.ts'));
 
@@ -155,7 +161,7 @@ export async function add(targets: string[], srcDir = 'src'): Promise<string[]> 
   const modules = targets.map((target) => {
     const [dir, ...rest] = target.replace(/^(src|tgcloud)\//, '').replace(/\.(ts|js)$/, '').replace(/\/+$/, '').split('/');
     const name = rest.join('/');
-    if (!MODULE_DIRS.includes(dir)) throw new InitError(`Unknown directory "${dir}" in ${target}. Add modules under handlers/, endpoints/ or lib/.`);
+    if (!MODULE_DIRS.includes(dir)) throw new InitError(`Unknown directory "${dir}" in ${target}. Add modules under handlers/, endpoints/, tasks/ or lib/.`);
     if (!name) {
       const free = dir === 'handlers' ? types?.filter((t) => !fs.existsSync(path.join(srcDir, 'handlers', `${t}.ts`))) ?? [] : [];
       throw new InitError(`Specify a name, e.g. "${dir}/${free[0] ?? 'name'}".${free.length ? ` Available: ${free.join(', ')}.` : ''}`);
@@ -165,9 +171,8 @@ export async function add(targets: string[], srcDir = 'src'): Promise<string[]> 
     if (dir === 'handlers' && types && !types.includes(name)) {
       throw new InitError(`"${name}" is not an update type. Allowed: ${types.join(', ')}.`);
     }
-    if (dir === 'endpoints' && !ENDPOINT_NAME.test(name)) {
-      throw new InitError(`Endpoint name "${name}" is invalid: use letters, digits and _, not starting with a digit.`);
-    }
+    const error = nameError(dir, name);
+    if (error) throw new InitError(error);
     return { dir, name, file: path.join(srcDir, dir, `${name}.ts`) };
   });
 
@@ -176,6 +181,10 @@ export async function add(targets: string[], srcDir = 'src'): Promise<string[]> 
       return bot
         ? `import { toHandler } from '@grammyjs/tgcloud/grammy';\nimport { bot } from '../lib/bot.js';\n\nexport default toHandler(bot, '${name}');\n`
         : `import { defineHandler } from '@grammyjs/tgcloud';\n\nexport default defineHandler('${name}', async (payload, ctx) => {\n  // payload is update.${name}; ctx.update is the whole update.\n});\n`;
+    }
+    if (dir === 'tasks') {
+      return `import { defineTask } from '@grammyjs/tgcloud';\n\n` +
+        `export default defineTask(async (input, ctx) => {\n  // input is the JSON payload; ctx.task holds the task metadata.\n});\n`;
     }
     if (dir === 'endpoints') {
       return `import { defineEndpoint } from '@grammyjs/tgcloud';\n\n` +

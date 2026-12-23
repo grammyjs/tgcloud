@@ -70,6 +70,21 @@ declare var crypto: Crypto;
 
 declare module 'sdk' {
   import type { ApiMethods, File, ResponseParameters } from '@grammyjs/types';
+  /** Run immediately, after a delay in seconds, or at a Unix time or Date. */
+  export type TaskOptions = { delay?: number; at?: never } | { at?: number | Date; delay?: never };
+
+  export const tasks: {
+    /** Queue a deployed task once. Input must be a JSON object and defaults to {}. */
+    enqueue(name: string, input?: Record<string, unknown>, options?: TaskOptions): Promise<void>;
+  };
+
+  /** The platform refused to queue a task. */
+  export class TaskError extends Error {
+    readonly type: string;
+    readonly description: string;
+    readonly parameters: Record<string, unknown>;
+  }
+
   import type { Db } from 'sdk/db';
 
   /** The bot's SQLite database. Same object as the default export of `sdk/db`. */
@@ -190,6 +205,11 @@ declare module 'sdk' {
   export class FormData {
     append(name: string, value: string | InputFile): void;
   }
+}
+
+declare module 'sdk/tasks' {
+  export { tasks, TaskError } from 'sdk';
+  export type { TaskOptions } from 'sdk';
 }
 
 declare module 'sdk/api' {

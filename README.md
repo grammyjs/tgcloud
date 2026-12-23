@@ -4,10 +4,10 @@ Write [Telegram Serverless](https://core.telegram.org/bots/serverless) (tgcloud)
 
 The platform runs plain-JS ES modules from a `tgcloud/` folder and lets them import nothing except each other and the platform's `sdk`. This package gives you:
 
-- **Typings for the platform's `sdk`**: `api` (every Bot API method typed), `db` (schema DSL and query builder with inferred row types), `fetch`, `InputFile`, `BotApiError`, `EndpointError`.
+- **Typings for the platform's `sdk`**: `api` (every Bot API method typed), `db` (schema DSL and query builder with inferred row types), `fetch`, `InputFile`, `BotApiError`, `EndpointError`, `tasks`, `TaskError`.
 - **`tgcloud-grammy build`**: compiles `src/**/*.ts` and bundles your npm dependencies into `tgcloud/`, ready for `npx tgcloud push`.
 - **`@grammyjs/tgcloud/grammy`**: runs a grammY bot on the platform with no token and no HTTP, plus database-backed grammY sessions.
-- **`defineHandler` / `defineEndpoint`**: typed entry points.
+- **`defineHandler` / `defineEndpoint` / `defineTask`**: typed entry points.
 
 ## Setup
 
@@ -51,11 +51,12 @@ Deploy with `npm run deploy` (typecheck, `tgcloud-grammy build`, `tgcloud push`)
 |---|---|---|
 | `src/handlers/<update_type>.ts` | `tgcloud/handlers/<update_type>.js` | One file per update type you handle: `message`, `callback_query`, `inline_query`, … The platform only sends you update types that have a file. |
 | `src/endpoints/<name>.ts` | `tgcloud/endpoints/<name>.js` | Mini App backend: `POST /api/<name>`. |
+| `src/tasks/<name>.ts` | `tgcloud/tasks/<name>.js` | Background task invoked by `tasks.enqueue` or a schedule. |
 | `src/schema.ts` | `tgcloud/schema.js` | Database tables as named exports. Built as its own module; code importing it imports the real `schema.js`. |
-| `src/lib/**` | `tgcloud/lib/**.js` | Your shared code, one output file per source file, so stack traces name your files. Only files something imports are deployed. Code elsewhere (outside `src/handlers`, `src/endpoints`, `src/lib`) is bundled into each module that imports it. |
+| `src/lib/**` | `tgcloud/lib/**.js` | Your shared code, one output file per source file, so stack traces name your files. Only files something imports are deployed. Code elsewhere (outside `src/handlers`, `src/endpoints`, `src/tasks`, `src/lib`) is bundled into each module that imports it. |
 | npm packages | `tgcloud/lib/vendor/<package>.js` | Each package you import, built once in its own pass, keeping only the exports you import (tree-shaken) and minified (`--minify` minifies your code too). Never inlined into handlers, and unchanged when only your code changes. |
 
-Each output file's default export is what the platform calls. `handlers/` and `endpoints/` are flat.
+Each output file's default export is what the platform calls. `handlers/`, `endpoints/` and `tasks/` are flat.
 
 ## Runtime rules
 
@@ -115,7 +116,7 @@ import { bot } from '../lib/bot.js';
 export default toHandler(bot, 'message');   // src/handlers/callback_query.ts: toHandler(bot, 'callback_query')
 ```
 
-Each update type the bot handles needs its own one-line handler file: the platform sends only update types that have one. `npx tgcloud-grammy add handlers/callback_query` writes one. It takes the same targets as `tgcloud add` and writes TypeScript into `src/`: `handlers/<update_type>`, `endpoints/<name>`, `lib/<path>`. The build fails if a handler's type and its file name disagree.
+Each update type the bot handles needs its own one-line handler file: the platform sends only update types that have one. `npx tgcloud-grammy add handlers/callback_query` writes one. It takes the same targets as `tgcloud add` and writes TypeScript into `src/`: `handlers/<update_type>`, `endpoints/<name>`, `tasks/<name>`, `lib/<path>`. The build fails if a handler's type and its file name disagree.
 
 - **API calls** go through the platform's `api`. Failures become grammY's usual `GrammyError`.
 - **Files:**
@@ -188,6 +189,34 @@ export default defineEndpoint<{ lang: string }, { hello: string }>(async (input,
 ```
 
 `input` comes from the client, so validate it before trusting it; the type parameter does not check anything at runtime. Return plain JSON data: a `Date` (e.g. a `timestamp` column) arrives at the Mini App as `{}`, so send `date.getTime()`.
+
+## Background tasks
+
+Run `npx tgcloud-grammy add tasks/sendReminder` to create a task. Its file name
+is the name you pass to `tasks.enqueue` once the task is deployed.
+
+```ts
+// src/tasks/sendReminder.ts
+import { defineTask } from '@grammyjs/tgcloud';
+import { api } from 'sdk';
+
+export default defineTask<{ chatId: number }>(async (input, ctx) => {
+  await api.sendMessage({ chat_id: input.chatId, text: 'Reminder!' });
+});
+```
+
+```ts
+// Inside a handler or endpoint
+import { tasks } from 'sdk/tasks';
+
+await tasks.enqueue('sendReminder', { chatId: 123 }, { delay: 60 });
+```
+
+Pass a JSON object as input. Omit the options for immediate execution, or
+set either `delay` in seconds or `at` as a Unix timestamp in seconds or a Date.
+The [platform](https://core.telegram.org/bots/serverless/) supplies task metadata
+in `ctx.task`, including `ctx.task.schedule` for scheduled runs. There is no
+caller in the context. Tasks run at most once without automatic retries.
 
 ## Testing on the platform
 
