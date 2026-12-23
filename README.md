@@ -189,6 +189,25 @@ export default defineEndpoint<{ lang: string }, { hello: string }>(async (input,
 
 `input` comes from the client, so validate it before trusting it; the type parameter does not check anything at runtime. Return plain JSON data: a `Date` (e.g. a `timestamp` column) arrives at the Mini App as `{}`, so send `date.getTime()`.
 
+For runtime checks, pass either or both [Standard Schema](https://standardschema.dev/) validators.
+The handler receives the parsed input and the client receives the parsed output.
+Types follow the schemas, including transformations. For example, with Zod:
+
+```ts
+import { defineEndpoint } from '@grammyjs/tgcloud';
+import { z } from 'zod';
+
+export default defineEndpoint({
+  inputSchema: z.object({ name: z.string().trim().min(1) }),
+  outputSchema: z.object({ hello: z.string() }),
+}, ({ name }) => ({ hello: name }));
+```
+
+Invalid input throws an `EndpointError` before the handler runs. Invalid output throws an
+internal error. To customize these errors, throw from `onInputSchemaError(issues, ctx)`
+or `onOutputSchemaError(issues, ctx)` in the options object. Returning from a callback
+keeps the default error. Validators and callbacks can be asynchronous.
+
 ## Testing on the platform
 
 `npx tgcloud run handlers/message '{ chat: { id: 1 }, text: "hi" }'` runs your built modules in the cloud without deploying. Run `tgcloud-grammy build` first.
